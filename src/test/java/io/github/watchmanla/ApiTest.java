@@ -81,6 +81,23 @@ class ApiTest {
         assertEquals(404, call("GET", "/api/watches/" + w, null).status());
     }
 
+    String status(int port, String host) throws Exception {
+        try (var raw = new Socket("127.0.0.1", port)) {
+            raw.getOutputStream().write(("GET /api/settings HTTP/1.1\r\nHost: " + host + "\r\nConnection: close\r\n\r\n").getBytes());
+            return new String(raw.getInputStream().readAllBytes()).substring(9, 12);
+        }
+    }
+
+    @Test void answersOnlyToAllowedHostsWhenListeningEverywhere() throws Exception {
+        try (var open = new WebServer(new InetSocketAddress("0.0.0.0", 0), store, watcher, List.of("Logs.example.com"))) {
+            open.start();
+            assertEquals("200", status(open.port(), "localhost:7070"));
+            assertEquals("200", status(open.port(), "logs.example.com"));
+            assertEquals("403", status(open.port(), "evil.example"));
+            assertEquals("403", status(open.port(), "logs.example.com.evil.example"));
+        }
+    }
+
     @Test void explainsMistakes() throws Exception {
         long s = call("POST", "/api/sources", source("app")).body().get("id").asLong();
         assertEquals("That name is already in use", call("POST", "/api/sources", source("app")).error());

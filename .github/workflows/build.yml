@@ -19,3 +19,29 @@ jobs:
           java-version: ${{ matrix.java }}
           cache: maven
       - run: ./mvnw -B package
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Start with sample logs
+        run: mkdir -p logs && docker compose --profile demo up -d --build
+      - name: Check the app reads them and refuses other hosts
+        run: |
+          curl -sf --retry 30 --retry-all-errors --retry-delay 2 http://localhost:7070/api/settings
+          sleep 5
+          curl -sf http://localhost:7070/api/preview -H 'Content-Type: application/json' \
+            -d '{"path":"/logs/demo.log","format":"{timestamp} - {thread} - {class} - {message}"}' | grep -q '"thread":"http-nio'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://localhost:7070/api/settings)" = 403
+      - name: Start with PostgreSQL
+        env:
+          WATCHMAN_DB_URL: jdbc:postgresql://postgres:5432/watchman
+          WATCHMAN_DB_USER: watchman
+          WATCHMAN_DB_PASSWORD: ci-only-password
+        run: |
+          docker compose --profile postgres up -d
+          curl -sf --retry 30 --retry-all-errors --retry-delay 2 http://localhost:7070/api/settings
+          docker compose logs watchman | grep -q 'Data: jdbc:postgresql'
+      - name: Logs
+        if: failure()
+        run: docker compose --profile demo --profile postgres logs

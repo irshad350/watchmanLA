@@ -63,14 +63,26 @@ public final class WebServer implements AutoCloseable {
 
     private final List<Route> routes = new ArrayList<>();
     private final HttpServer server;
-    private final boolean loopback;
+    /** Host names the UI answers to; null accepts any. */
+    private final Set<String> hosts;
     private final Store store;
     private final Watcher watcher;
 
     public WebServer(InetSocketAddress address, Store store, Watcher watcher) throws IOException {
+        this(address, store, watcher, List.of());
+    }
+
+    /** @param allowedHosts names to answer to besides localhost, for use behind Docker or a proxy */
+    public WebServer(InetSocketAddress address, Store store, Watcher watcher, List<String> allowedHosts) throws IOException {
         this.store = store;
         this.watcher = watcher;
-        this.loopback = address.getAddress().isLoopbackAddress();
+        if (address.getAddress().isLoopbackAddress() || !allowedHosts.isEmpty()) {
+            var names = new HashSet<>(List.of("localhost", "127.0.0.1", "[::1]"));
+            allowedHosts.forEach(h -> names.add(h.strip().toLowerCase(Locale.ROOT)));
+            this.hosts = names;
+        } else {
+            this.hosts = null;
+        }
         routes();
         server = HttpServer.create(address, 50);
         server.createContext("/", this::serve);
@@ -239,7 +251,7 @@ public final class WebServer implements AutoCloseable {
      */
     private boolean trusted(HttpExchange x) {
         String host = x.getRequestHeaders().getFirst("Host");
-        if (loopback && (host == null || !host.matches("(?i)(localhost|127\\.0\\.0\\.1|\\[::1])(:\\d+)?"))) return false;
+        if (hosts != null && (host == null || !hosts.contains(host.toLowerCase(Locale.ROOT).replaceFirst(":\\d+$", "")))) return false;
         if (x.getRequestMethod().equals("GET")) return true;
         String type = x.getRequestHeaders().getFirst("Content-Type");
         return type != null && type.startsWith("application/json");

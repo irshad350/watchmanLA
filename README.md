@@ -17,15 +17,18 @@ Describe a flow, such as one API call, as the messages it should log. watchmanLA
 
 ## Contents
 
-- [Why](#why)
+- [Problem statement](#problem-statement)
+- [What existing log monitoring tools cover](#what-existing-log-monitoring-tools-cover)
+- [How watchmanLA addresses it](#how-watchmanla-addresses-it)
+- [How to use it](#how-to-use-it)
 - [A tour with screenshots](#a-tour-with-screenshots)
-- [Quick start](#quick-start)
 - [Concepts](#concepts)
 - [Log sources](#log-sources)
 - [Watches](#watches)
 - [Reading the results](#reading-the-results)
 - [Configuration](#configuration)
 - [Storage](#storage)
+- [Docker details](#docker-details)
 - [Running as a service](#running-as-a-service)
 - [Security](#security)
 - [HTTP API](#http-api)
@@ -36,11 +39,112 @@ Describe a flow, such as one API call, as the messages it should log. watchmanLA
 - [Roadmap](#roadmap)
 - [License](#license)
 
-## Why
+## Problem statement
 
-Most log tools help you search for lines that exist. The harder problem is the line that never appeared: a request that was received but never answered, or a payment that started and was not confirmed. No error is logged, so there is nothing to search for.
+Some of the most costly failures log nothing at all.
 
-watchmanLA works from your description of what should happen. Many Java applications have no trace IDs but do log the thread name, which is often enough to follow one request.
+- A request is received, but no response is ever sent.
+- A payment starts and is never confirmed.
+- A call stops between two steps because a thread hangs or a downstream service never answers.
+
+There is no error line to search for and nothing for an alert to match. The only evidence is a line that **should** be there and isn't. Finding it usually means someone reading logs by hand: searching for one thread name, scrolling past other requests, and working out which step came last. That is slow, it happens only after a customer complains, and it doesn't tell you how often it happens.
+
+Many Java applications also have no trace IDs and can't easily be changed to add them. They do, however, log the thread name.
+
+## What existing log monitoring tools cover
+
+Broadly, existing tools do these well:
+
+| Kind of tool | What it covers | What is still hard |
+|---|---|---|
+| Central log search platforms | Collect, index and search large volumes of logs; dashboards and alerts | You ship and store all logs first, which costs infrastructure and money. You search for lines that exist |
+| Log shippers and pipelines | Read, parse, filter and forward logs | They move data; analysis happens somewhere else |
+| File watchers and pattern alerters | Alert when a line matches a pattern | Each line is judged alone, not as part of a request |
+| Event correlation engines | Relate events using rules, including timeouts | Often need a rule language and separate storage and reporting |
+| Tracing and performance monitoring | Follow requests across services with timings | Usually need the application to be instrumented |
+
+This is a summary of categories, not a review of every product. Some can detect missing steps with enough configuration. The gap watchmanLA aims at is doing it **directly, from the logs you already have, with little setup**.
+
+## How watchmanLA addresses it
+
+You describe what should happen, and watchmanLA tells you when it didn't.
+
+| Problem | What watchmanLA does |
+|---|---|
+| A missing line can't be searched for | A watch lists the expected steps and a time limit; unfinished flows are reported with the step where they stopped |
+| No trace IDs | Follows each request by thread name, or by any ID in your messages, without changing the application |
+| One thread serves many requests | A new start on the same thread closes the previous flow as unfinished |
+| Not knowing how often or where | Counts per step, typical and slowest times, and each failed call's log lines |
+| Shipping and storing everything | Reads files or Kafka where they are and stores only the results |
+| Heavy setup | One jar or one container, a web UI, SQLite by default |
+
+It works alongside a log search platform; it doesn't replace one. It doesn't keep or search all your logs, and it doesn't yet send alerts.
+
+## How to use it
+
+Run it with **Java** or with **Docker**, then open http://localhost:7070.
+
+### Option A: Java
+
+You need Java 21 or newer. Maven is not required: the included wrapper downloads it on first use.
+
+```sh
+git clone https://github.com/irshad350/watchmanLA.git
+cd watchmanLA
+./mvnw package                 # Windows: mvnw.cmd package
+java -jar target/watchman-la.jar
+```
+
+To write sample logs, run this in a second terminal and leave it running:
+
+```sh
+java examples/DemoLog.java demo.log
+```
+
+### Option B: Docker
+
+You need Docker with Compose. Java is not required. The image is built from the source on your machine.
+
+```sh
+git clone https://github.com/irshad350/watchmanLA.git
+cd watchmanLA
+mkdir -p logs
+docker compose --profile demo up -d --build     # with sample logs, at /logs/demo.log
+```
+
+To watch your own logs, point `LOG_DIR` at their folder. Inside the container they appear under `/logs`, so enter source paths like `/logs/app.log`.
+
+```sh
+LOG_DIR=/var/log/order-api docker compose up -d --build
+```
+
+| Task | Command |
+|---|---|
+| See the app's output | `docker compose logs -f watchman` |
+| Stop (data is kept) | `docker compose --profile demo down` |
+| Update | `git pull && docker compose up -d --build` |
+
+See [Docker details](#docker-details) for PostgreSQL, Kafka and permissions.
+
+### Create your first watch
+
+These values are for the sample logs.
+
+1. **Add a log source.** Name it `order-api`. For the path, enter `/logs/demo.log` with Docker, or the full path of `demo.log` with Java. The format is suggested for you.
+2. **Create a watch:**
+
+   | Field | Value |
+   |---|---|
+   | Watch for | A flow that should finish |
+   | Follow each | `thread` |
+   | Starts with | `Received POST /orders` |
+   | Then | `Order validated`, `Stock reserved`, `Payment charged` |
+   | Ends with | `Response sent` |
+   | Finished within | 10 seconds |
+
+3. Press **Try on existing logs** to preview, then **Create watch**.
+
+Some sample calls fail on purpose. Open one to see where it stopped.
 
 ## A tour with screenshots
 
@@ -93,43 +197,6 @@ A second kind of watch counts a message over time, and the values inside it.
 The overview lists every watch and the latest problems.
 
 ![Overview of all watches and recent problems](docs/images/7-overview.png)
-
-## Quick start
-
-You need **Java 21 or newer**. Maven is not required: the project includes a wrapper, which downloads it on first use.
-
-```sh
-git clone https://github.com/irshad350/watchmanLA.git
-cd watchmanLA
-./mvnw package
-java -jar target/watchman-la.jar
-```
-
-On Windows, use `mvnw.cmd package`. Open http://localhost:7070.
-
-### Try it with sample logs
-
-In a second terminal, write a pretend order API log. It starts with an hour of history and keeps going until you press Ctrl+C.
-
-```sh
-java examples/DemoLog.java demo.log
-```
-
-1. **Add a log source.** Name it `order-api` and enter the full path of `demo.log`. The format is suggested for you.
-2. **Create a watch** with these values:
-
-   | Field | Value |
-   |---|---|
-   | Watch for | A flow that should finish |
-   | Follow each | `thread` |
-   | Starts with | `Received POST /orders` |
-   | Then | `Order validated`, `Stock reserved`, `Payment charged` |
-   | Ends with | `Response sent` |
-   | Finished within | 10 seconds |
-
-3. Press **Try on existing logs** to preview, then **Create watch**.
-
-Some calls in the sample fail on purpose. Open one to see the step where it stopped and its stack trace.
 
 ## Concepts
 
@@ -313,6 +380,7 @@ Enter one pattern. watchmanLA counts the matches over time and lists the most co
 |---|---|---|
 | `--port <n>` | `7070` | Port for the web UI |
 | `--host <name>` | `127.0.0.1` | Address to listen on |
+| `--allow-host <names>` | | Extra host names the UI answers to, comma separated |
 | `--data <file>` | `~/.watchman-la/watchman.db` | SQLite database file |
 | `--db-url <url>` | | Use PostgreSQL or MySQL instead of SQLite |
 | `--db-user <name>` | | User for that server |
@@ -322,6 +390,7 @@ Enter one pattern. watchmanLA counts the matches over time and lists the most co
 
 | Variable | Description |
 |---|---|
+| `WATCHMAN_ALLOWED_HOSTS` | Same as `--allow-host` |
 | `WATCHMAN_DB_URL` | Same as `--db-url` |
 | `WATCHMAN_DB_USER` | Same as `--db-user` |
 | `WATCHMAN_DB_PASSWORD` | Database password. There is no command line option, so it doesn't show in the process list |
@@ -362,6 +431,25 @@ java -jar target/watchman-la.jar --db-url jdbc:mysql://localhost:3306/watchman -
 - If the server restarts, watchmanLA reconnects by itself.
 - **MySQL with a self-signed certificate**, the default on a fresh server, refuses the login with a `caching_sha2_password` error. On a trusted network add `?sslMode=trust` to the URL. Across an untrusted one, use `?sslMode=verify-full&serverSslCert=/path/to/ca.pem`.
 
+## Docker details
+
+**PostgreSQL.** Compose can start one for you:
+
+```sh
+export WATCHMAN_DB_URL=jdbc:postgresql://postgres:5432/watchman
+export WATCHMAN_DB_USER=watchman
+export WATCHMAN_DB_PASSWORD='choose-one'
+docker compose --profile postgres up -d --build
+```
+
+For a PostgreSQL or MySQL server on your own machine, use `host.docker.internal` in place of `localhost` in the URL, and leave out the profile. The server must accept connections from Docker.
+
+**Kafka.** Inside a container, `localhost` is the container itself. Use an address the container can reach, and make sure the broker advertises that same address.
+
+**Reading log files.** The app runs as user `10001`. If your logs aren't readable by everyone, give it their group, for example by adding `group_add: ["4"]` under the `watchman` service (4 is `adm` on Debian and Ubuntu).
+
+**Access from another machine.** The port is published on `127.0.0.1` only. Read [Security](#security) before changing that. To serve another host name, set `WATCHMAN_ALLOWED_HOSTS` to it.
+
 ## Running as a service
 
 An example `systemd` unit for Linux (adjust paths and user; this example is not part of the tests):
@@ -387,10 +475,10 @@ The user needs read access to the log files. New flows that fail are also printe
 
 - **There is no login or HTTPS.** Anyone who can open the UI can read any file the process can read, by adding it as a source.
 - It listens on `127.0.0.1` by default. To use it from another machine, prefer an SSH tunnel: `ssh -L 7070:localhost:7070 user@server`.
-- If you must share it, put it behind a reverse proxy that adds login and HTTPS. A proxy on the same machine must send `Host: localhost`.
+- If you must share it, put it behind a reverse proxy that adds login and HTTPS. A proxy must send `Host: localhost`, or a name listed with `--allow-host`.
 - Run it as a user that can read only the logs it needs.
 - **Results contain log lines.** Protect the database as you protect the logs, and mind personal data in them.
-- When listening on loopback, requests with another `Host` name are refused. Requests that change anything must be `application/json`, which stops other websites from posting to it.
+- When listening on loopback, or when allowed hosts are set (as in the Docker image), requests with another `Host` name are refused. Requests that change anything must be `application/json`, which stops other websites from posting to it.
 
 ## HTTP API
 

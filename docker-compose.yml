@@ -1,0 +1,42 @@
+# docker compose up -d --build                  watchmanLA with SQLite, reading ./logs
+# docker compose --profile demo up -d --build   the same, plus sample logs to try it with
+# See the README for PostgreSQL.
+services:
+  watchman:
+    build: .
+    image: watchman-la
+    ports:
+      # Reachable from this machine only, because there is no login.
+      - "127.0.0.1:7070:7070"
+    volumes:
+      - "${LOG_DIR:-./logs}:/logs:ro"
+      - watchman-data:/data
+    environment:
+      WATCHMAN_DB_URL: "${WATCHMAN_DB_URL:-}"
+      WATCHMAN_DB_USER: "${WATCHMAN_DB_USER:-}"
+      WATCHMAN_DB_PASSWORD: "${WATCHMAN_DB_PASSWORD:-}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  demo:
+    profiles: [demo]
+    image: eclipse-temurin:21-jdk
+    command: java /examples/DemoLog.java /logs/demo.log
+    volumes:
+      - ./examples:/examples:ro
+      - "${LOG_DIR:-./logs}:/logs"
+
+  postgres:
+    profiles: [postgres]
+    image: postgres:17
+    environment:
+      POSTGRES_DB: watchman
+      POSTGRES_USER: watchman
+      POSTGRES_PASSWORD: "${WATCHMAN_DB_PASSWORD:-}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  watchman-data:
+  postgres-data:
