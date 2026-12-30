@@ -4,39 +4,30 @@
 
 Watches logs for what happened, and for **what should have happened but didn't**.
 
-Describe a flow, such as one API call, as the messages it should log. watchmanLA follows every call through your existing logs, shows which ones stopped part way and after which step, and how long each step takes. You don't change your application, and your logs stay where they are. Only the results are stored.
+Describe what one request should log. watchmanLA follows every request through your existing logs and shows which ones stopped part way, at which step, and how long each step takes. You don't change your application, your logs stay where they are, and only the results are stored.
 
-![How far API calls get, and which ones stopped part way](docs/images/4-results.png)
+![Overview of watches and the latest unfinished requests](docs/images/7-overview.png)
 
 - Reads **log files** (with rotation) and **Kafka** topics
-- Stores configuration and results in **SQLite** (default), **PostgreSQL** or **MySQL**
-- Everything is set up in a **web UI**; there are no configuration files to write
-- One Java jar
+- Stores results in **SQLite** (default), **PostgreSQL** or **MySQL**
+- Configured entirely in a **web UI**
+- Runs as one Java jar or a Docker container
 
-> **Status:** early (`0.1.0-SNAPSHOT`). Tested with generated logs, not yet on a production system. There is **no login**: read [Security](#security) before exposing it.
+> **Status:** early release (`0.1.0-SNAPSHOT`), tested with generated logs and not yet on a production system. There is **no login**: read [Security](#security) before exposing it.
 
 ## Contents
 
 - [Problem statement](#problem-statement)
 - [What existing log monitoring tools cover](#what-existing-log-monitoring-tools-cover)
 - [How watchmanLA addresses it](#how-watchmanla-addresses-it)
-- [How to use it](#how-to-use-it)
-- [A tour with screenshots](#a-tour-with-screenshots)
-- [Concepts](#concepts)
+- [Getting started](#getting-started)
 - [Log sources](#log-sources)
 - [Watches](#watches)
-- [Reading the results](#reading-the-results)
-- [Configuration](#configuration)
-- [Storage](#storage)
-- [Docker details](#docker-details)
-- [Running as a service](#running-as-a-service)
+- [Deployment](#deployment)
 - [Security](#security)
-- [HTTP API](#http-api)
-- [How it works](#how-it-works)
-- [Limits](#limits)
 - [Troubleshooting](#troubleshooting)
-- [Development](#development)
-- [Roadmap](#roadmap)
+- [Limitations and roadmap](#limitations-and-roadmap)
+- [Documentation and contributing](#documentation-and-contributing)
 - [License](#license)
 
 ## Problem statement
@@ -78,135 +69,78 @@ You describe what should happen, and watchmanLA tells you when it didn't.
 | Shipping and storing everything | Reads files or Kafka where they are and stores only the results |
 | Heavy setup | One jar or one container, a web UI, SQLite by default |
 
-It works alongside a log search platform; it doesn't replace one. It doesn't keep or search all your logs, and it doesn't yet send alerts.
+watchmanLA works alongside a log search platform; it doesn't replace one.
 
-## How to use it
+## Getting started
 
-Run it with **Java** or with **Docker**, then open http://localhost:7070.
+### 1. Run it
 
-### Option A: Java
-
-You need Java 21 or newer. Maven is not required: the included wrapper downloads it on first use.
+**With Java** (21 or newer; the included wrapper downloads Maven):
 
 ```sh
 git clone https://github.com/irshad350/watchmanLA.git
 cd watchmanLA
-./mvnw package                 # Windows: mvnw.cmd package
+./mvnw package                        # Windows: mvnw.cmd package
 java -jar target/watchman-la.jar
 ```
 
-To write sample logs, run this in a second terminal and leave it running:
+To create sample logs, leave this running in a second terminal:
 
 ```sh
 java examples/DemoLog.java demo.log
 ```
 
-### Option B: Docker
-
-You need Docker with Compose. Java is not required. The image is built from the source on your machine.
+**With Docker** (Compose required, Java not needed), including sample logs:
 
 ```sh
 git clone https://github.com/irshad350/watchmanLA.git
 cd watchmanLA
 mkdir -p logs
-docker compose --profile demo up -d --build     # with sample logs, at /logs/demo.log
+docker compose --profile demo up -d --build
 ```
 
-To watch your own logs, point `LOG_DIR` at their folder. Inside the container they appear under `/logs`, so enter source paths like `/logs/app.log`.
+Then open http://localhost:7070. The sample is an order API whose healthy requests log five lines on one thread, and some requests fail on purpose.
+
+### 2. Add a log source
+
+Press **Add a log source** and name it `order-api`. For the path, enter `/logs/demo.log` with Docker, or the full path of `demo.log` with Java. The log format is suggested, and a preview shows how your lines are read.
+
+![Adding a log source, with a preview of parsed lines](docs/images/2-add-source.png)
+
+### 3. Create a watch
+
+| Field | Value for the sample |
+|---|---|
+| Watch for | A flow that should finish |
+| Follow each | `thread` |
+| Starts with | `Received POST /orders` |
+| Then | `Order validated`, `Stock reserved`, `Payment charged` |
+| Ends with | `Response sent` |
+| Finished within | 10 seconds |
+
+**Try on existing logs** previews the outcome. Then press **Create watch**.
+
+![Creating a watch with a start, three steps, an end and a time limit](docs/images/3-create-watch.png)
+
+### 4. Find where requests stop
+
+See how many requests reached each step, how long they take, and which did not finish.
+
+![Requests reaching each step, timings and failures](docs/images/4-results.png)
+
+### 5. Open a failed request
+
+See the steps that never appeared and the request's own log lines, including any stack trace.
+
+![A failed request with its steps and stack trace](docs/images/5-failed-call.png)
+
+### Using your own logs
+
+Point a source at your files or Kafka topic. With Docker, mount their folder and use paths under `/logs`:
 
 ```sh
 LOG_DIR=/var/log/order-api docker compose up -d --build
 ```
-
-| Task | Command |
-|---|---|
-| See the app's output | `docker compose logs -f watchman` |
-| Stop (data is kept) | `docker compose --profile demo down` |
-| Update | `git pull && docker compose up -d --build` |
-
-See [Docker details](#docker-details) for PostgreSQL, Kafka and permissions.
-
-### Create your first watch
-
-These values are for the sample logs.
-
-1. **Add a log source.** Name it `order-api`. For the path, enter `/logs/demo.log` with Docker, or the full path of `demo.log` with Java. The format is suggested for you.
-2. **Create a watch:**
-
-   | Field | Value |
-   |---|---|
-   | Watch for | A flow that should finish |
-   | Follow each | `thread` |
-   | Starts with | `Received POST /orders` |
-   | Then | `Order validated`, `Stock reserved`, `Payment charged` |
-   | Ends with | `Response sent` |
-   | Finished within | 10 seconds |
-
-3. Press **Try on existing logs** to preview, then **Create watch**.
-
-Some sample calls fail on purpose. Open one to see where it stopped.
-
-## A tour with screenshots
-
-The example is an order API running on Tomcat. A healthy call writes five log lines on one thread:
-
-```
-Received POST /orders → Order validated → Stock reserved → Payment charged → Response sent
-```
-
-Some calls stop part way. These are the steps to find them.
-
-### 1. Start with nothing
-
-On first run there is nothing to configure in files. The page asks for a log source.
-
-![First run: a button to add a log source](docs/images/1-start.png)
-
-### 2. Point it at your logs
-
-Enter a file path or a Kafka topic. watchmanLA suggests the log format and shows how your latest lines are split into timestamp, thread, class and message, so a wrong format is obvious before you save.
-
-![Adding a log source, with a preview of parsed lines](docs/images/2-add-source.png)
-
-### 3. Describe what should happen
-
-List the messages one call should log, in order, and how long it may take. **Follow each: `thread`** keeps calls that run at the same time apart. **Try on existing logs** shows what would be found before you save.
-
-![Creating a watch with a start, three steps, an end and a time limit](docs/images/3-create-watch.png)
-
-### 4. See where calls stop
-
-The bars show how many calls reached each step, so the failing step stands out. You also get the typical and slowest call times, and a list of the calls that did not finish.
-
-![Results: calls reaching each step, timings and failed calls](docs/images/4-results.png)
-
-### 5. Open one failed call
-
-See which steps appeared, which never did, and the call's own log lines, here with the stack trace that explains it.
-
-![One failed call with its steps and stack trace](docs/images/5-failed-call.png)
-
-### 6. Count a message
-
-A second kind of watch counts a message over time, and the values inside it.
-
-![A message watch showing matches over time](docs/images/6-message-watch.png)
-
-### 7. Keep an eye on everything
-
-The overview lists every watch and the latest problems.
-
-![Overview of all watches and recent problems](docs/images/7-overview.png)
-
-## Concepts
-
-| Term | Meaning |
-|---|---|
-| **Log source** | Where to read (files or a Kafka topic) and how a line is laid out |
-| **Watch** | What to look for in one source |
-| **Flow** | One run of a sequence watch, such as one API call |
-| **Entry** | One log line, plus any lines that belong to it, such as a stack trace |
-| **Instance** | Which application wrote an entry: the file path, or for Kafka see [below](#kafka) |
 
 ## Log sources
 
@@ -235,8 +169,6 @@ Enter the server addresses (such as `localhost:9092`, comma separated) and a top
 - Entries from different partitions are put in time order before they are matched.
 - Thread names are only unique within one application instance. Name the instance in a record header called `instance` or `host`, or with `{instance}` or `{host}` in the format. Otherwise the whole topic is treated as one instance.
 - Records are read as text. JSON records are not split into fields.
-
-![A Kafka watch following two servers across three partitions](evidence/screenshots/k01-kafka-results.png)
 
 For TLS or SASL, put [Kafka client properties](https://kafka.apache.org/documentation/#consumerconfigs) in a file on the watchmanLA machine and enter its path as the **Settings file**. Passwords then stay out of the database and the UI. For example:
 
@@ -268,7 +200,7 @@ is described by:
 - Leave the format empty to treat every line as a message. File lines are timed when read; Kafka records use the record's timestamp.
 - In files, a line that doesn't fit is attached to the entry before it; if there is none, it is counted as unreadable. In Kafka, a record whose first line doesn't fit is counted as unreadable.
 
-The form suggests a format and shows how your latest lines read with it. Common starting points:
+The form suggests a format and previews your latest lines. Common starting points:
 
 | Logs from | Format |
 |---|---|
@@ -288,6 +220,10 @@ Recognised timestamps, with optional fractions of a second and time zone:
 A timestamp without a time zone is read in the time zone of the watchmanLA machine.
 
 ## Watches
+
+A **flow** watch reports requests that don't finish. A **message** watch counts a message and the values inside it.
+
+![A message watch showing matches over time](docs/images/6-message-watch.png)
 
 ### Message patterns
 
@@ -345,21 +281,21 @@ Order {orderId} on {thread} stopped after '{lastStep}'
 
 Enter one pattern. watchmanLA counts the matches over time and lists the most common values of each captured name and format field.
 
-![Counting a message and the values inside it](evidence/screenshots/s11.png)
-
 ### Options when creating and editing
 
 - **Include logs already there:** on by default. Turn it off to watch only new entries.
-- **Try on existing logs:** shows what the watch would find and saves nothing. It reads up to 64 MB or 30 seconds.
+- **Try on existing logs:** shows what the watch would find and saves nothing.
 - **Editing the rules** starts the results fresh from new entries. Use **Read again from start** to apply the new rules to older logs.
 - **Pause** keeps the position; **Resume** carries on from there.
-- **Read again from start** clears the results and rereads. Results from logs that have since been deleted or expired are lost.
+- **Read again from start** clears the results. Results from logs that have since been deleted or expired are lost.
 
-## Reading the results
+### Multiple watches
 
-- **Overview:** every watch with its state and counts, and the latest problems.
-- **Watch page:** how many flows reached each step, the typical and slowest times, and a searchable list.
-- **Flow page:** which steps appeared, the gap between them, and the log lines.
+Each watch works independently. Three watches on one file read it three times, each with its own position, unfinished flows and results. Pausing, editing or rereading one doesn't affect the others, but work grows with each watch.
+
+The search box on a watch page searches only that watch's saved results: flow IDs and log lines, or matched lines. It doesn't search log files, other watches or flows still in progress.
+
+### Watch states
 
 | Watch state | Meaning |
 |---|---|
@@ -372,9 +308,11 @@ Enter one pattern. watchmanLA counts the matches over time and lists the most co
 
 "Typical" is the median. "Slowest 5% take over" is the 95th percentile.
 
-## Configuration
+## Deployment
 
-### Command line
+### Options
+
+#### Command line
 
 | Option | Default | Description |
 |---|---|---|
@@ -386,7 +324,7 @@ Enter one pattern. watchmanLA counts the matches over time and lists the most co
 | `--db-user <name>` | | User for that server |
 | `--help` | | Show the options |
 
-### Environment variables
+#### Environment variables
 
 | Variable | Description |
 |---|---|
@@ -395,7 +333,7 @@ Enter one pattern. watchmanLA counts the matches over time and lists the most co
 | `WATCHMAN_DB_USER` | Same as `--db-user` |
 | `WATCHMAN_DB_PASSWORD` | Database password. There is no command line option, so it doesn't show in the process list |
 
-### Settings in the UI
+#### Settings in the UI
 
 | Setting | Default | Range |
 |---|---|---|
@@ -404,21 +342,17 @@ Enter one pattern. watchmanLA counts the matches over time and lists the most co
 
 Retention counts from when a result was recorded. Old results are removed hourly.
 
-## Storage
+### Database
 
-All sources, watches, settings, results, read positions and unfinished flows are in one database. Table names start with `wla_`.
+All configuration and results are in one database, in tables starting with `wla_`.
 
-### SQLite (default)
-
-Nothing to set up. The folder is created readable by your user only. To back up, stop watchmanLA and copy the `.db` file, or run this while it is running:
+**SQLite** is the default and needs no setup. To back it up while running:
 
 ```sh
 sqlite3 ~/.watchman-la/watchman.db ".backup watchman-backup.db"
 ```
 
-### PostgreSQL or MySQL
-
-Create an empty database and a user that can create tables in it, then:
+**PostgreSQL or MySQL:** create an empty database and a user that can create tables in it, then:
 
 ```sh
 export WATCHMAN_DB_PASSWORD='...'
@@ -431,7 +365,13 @@ java -jar target/watchman-la.jar --db-url jdbc:mysql://localhost:3306/watchman -
 - If the server restarts, watchmanLA reconnects by itself.
 - **MySQL with a self-signed certificate**, the default on a fresh server, refuses the login with a `caching_sha2_password` error. On a trusted network add `?sslMode=trust` to the URL. Across an untrusted one, use `?sslMode=verify-full&serverSslCert=/path/to/ca.pem`.
 
-## Docker details
+### Docker
+
+| Task | Command |
+|---|---|
+| See the app's output | `docker compose logs -f watchman` |
+| Stop (data is kept) | `docker compose --profile demo down` |
+| Update | `git pull && docker compose up -d --build` |
 
 **PostgreSQL.** Compose can start one for you:
 
@@ -448,9 +388,9 @@ For a PostgreSQL or MySQL server on your own machine, use `host.docker.internal`
 
 **Reading log files.** The app runs as user `10001`. If your logs aren't readable by everyone, give it their group, for example by adding `group_add: ["4"]` under the `watchman` service (4 is `adm` on Debian and Ubuntu).
 
-**Access from another machine.** The port is published on `127.0.0.1` only. Read [Security](#security) before changing that. To serve another host name, set `WATCHMAN_ALLOWED_HOSTS` to it.
+**Access from another machine.** The port is published on `127.0.0.1` only; read [Security](#security) before changing that.
 
-## Running as a service
+### Linux service
 
 An example `systemd` unit for Linux (adjust paths and user; this example is not part of the tests):
 
@@ -480,79 +420,6 @@ The user needs read access to the log files. New flows that fail are also printe
 - **Results contain log lines.** Protect the database as you protect the logs, and mind personal data in them.
 - When listening on loopback, or when allowed hosts are set (as in the Docker image), requests with another `Host` name are refused. Requests that change anything must be `application/json`, which stops other websites from posting to it.
 
-## HTTP API
-
-The UI uses a JSON API that you can script. It may change before 1.0.
-
-| Method and path | Does |
-|---|---|
-| `GET /api/overview` | Watches with counts, and latest problems |
-| `GET /api/sources` | List sources |
-| `POST /api/sources`, `PUT` and `DELETE /api/sources/{id}` | Create, change, delete |
-| `POST /api/preview` | Show how a source reads |
-| `POST /api/watches`, `PUT` and `DELETE /api/watches/{id}` | Create, change, delete |
-| `GET /api/watches/{id}` | Statistics |
-| `POST /api/watches/test` | Try a watch without saving |
-| `PUT /api/watches/{id}/enabled` | Pause or resume: `{"enabled": false}` |
-| `POST /api/watches/{id}/replay` | Read again from start |
-| `GET /api/watches/{id}/flows` | Flows; `status`, `q`, `limit`, `offset` |
-| `GET /api/watches/{id}/matches` | Matches; `q`, `limit`, `offset` |
-| `GET /api/flows/{id}` | One flow with its lines |
-| `GET` and `PUT /api/settings` | Read or change settings |
-
-`status` is `COMPLETED` or `INCOMPLETE`. `limit` is at most 200. Send `Content-Type: application/json` on every request except `GET`.
-
-```sh
-# Add a source; the reply holds its id
-curl -s -X POST localhost:7070/api/sources -H 'Content-Type: application/json' -d '{
-  "name": "order-api", "type": "FILE", "path": "/var/log/order-api/*.log",
-  "format": "{timestamp} - {thread} - {class} - {message}"}'
-
-# Watch it (use the source id from above)
-curl -s -X POST localhost:7070/api/watches -H 'Content-Type: application/json' -d '{
-  "name": "Create order", "sourceId": 1, "includeExisting": true,
-  "definition": {"type": "SEQUENCE", "groupBy": "thread", "start": "Received POST /orders",
-    "steps": ["Order validated"], "end": "Response sent", "withinMs": 10000, "severity": "CRITICAL"}}'
-
-# List the calls that stopped part way
-curl -s 'localhost:7070/api/watches/1/flows?status=INCOMPLETE'
-```
-
-For Kafka use `"type": "KAFKA"` with `brokers`, the topic as `path`, and optionally `settingsFile`. For a message watch the definition is `{"type": "MATCH", "pattern": "..."}`.
-
-## How it works
-
-```
-files / Kafka ─► reader ─► format parser ─► engine ─► database ◄─► web UI and API
-```
-
-| Package | Role |
-|---|---|
-| `parse` | Log formats and message patterns |
-| `read` | `SourceReader`, with readers for files and Kafka |
-| `engine` | Turns entries into flows and matches |
-| `store` | Configuration, results, read positions, unfinished flows |
-| `web` | JSON API and UI (`src/main/resources/ui`, plain JavaScript, no build step) |
-
-Each watch reads its source independently. Its read position is saved in the same transaction as its results, so after a crash it neither loses nor repeats anything, provided the unread logs still exist.
-
-## Limits
-
-| What | Limit |
-|---|---|
-| One entry, including its stack trace | About 64 KB |
-| Lines kept per flow | 200, of 4 KB each |
-| Line kept per match | 8 KB |
-| Statistics on a watch page | Latest 5,000 results |
-
-Throughput has not been benchmarked. Watches are processed one after another in a single thread.
-
-### Known rough edges
-
-- The list of flows doesn't show which instance each ran on; open a flow to see it.
-- A watch on new entries only says "Check the source" while it is simply waiting.
-- With captured IDs, the default failure message repeats the raw pattern, such as `order={orderId}`. Set your own message to avoid this.
-
 ## Troubleshooting
 
 | Problem | Try |
@@ -563,37 +430,28 @@ Throughput has not been benchmarked. Watches are processed one after another in 
 | Calls reported as stopped that did finish | Increase the time limit, or follow an ID if work changes threads |
 | Lines "couldn't be placed in a flow" | Capture the followed ID in every message, or add it to the format |
 | `Another watchmanLA is already using this database` | Stop the other copy, or use another database |
-| `caching_sha2_password` error | See the MySQL note under [Storage](#postgresql-or-mysql) |
+| `caching_sha2_password` error | See the MySQL note under [Storage](#database) |
 | Kafka times out | Check the address from this machine, and that the broker's advertised address is reachable |
 
-## Development
+## Limitations and roadmap
 
-```sh
-./mvnw test       # tests
-./mvnw package    # tests, then target/watchman-la.jar
-```
+Current limitations:
 
-Tests use SQLite and skip Kafka by default. To cover everything:
+- No login and no alerts; unfinished flows appear in the UI and the app's output
+- Kafka JSON records are not split into fields
+- The list of flows doesn't show which instance ran each one; open a flow to see it
+- A watch on new entries only says "Check the source" while it is simply waiting
+- With captured IDs, the default failure message repeats the raw pattern, such as `order={orderId}`; set your own message
 
-| Variable | Purpose |
+Ideas being considered: webhook alerts, "should appear by 2am" watches, JSON records, login, search across watches, sharing one read between watches, file storage and more queue types.
+
+## Documentation and contributing
+
+| Document | Contents |
 |---|---|
-| `WATCHMAN_TEST_KAFKA` | Broker address; the tests create topics on it |
-| `WATCHMAN_TEST_DB_URL`, `_USER`, `_PASSWORD` | A PostgreSQL or MySQL database. **Its `wla_` tables are dropped** |
-
-Test cases, sample logs, results and screenshots are in [evidence](evidence/README.md). To add a scenario, edit `evidence/make_scenarios.py` and run it.
-
-**Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Roadmap
-
-Ideas, in no fixed order:
-
-- Alerts by webhook
-- "This should appear by 2am" watches
-- JSON log records
-- Login
-- JSONL file storage
-- More queue types
+| [Reference](docs/reference.md) | HTTP API, architecture and limits |
+| [Contributing](CONTRIBUTING.md) | Setting up, tests and guidelines |
+| [Test evidence](evidence/README.md) | Scenarios, sample logs and screenshots |
 
 ## License
 
