@@ -1,0 +1,10 @@
+2026-12-30 10:13:47,307 - exec-1 - c.a.OrderService - Received POST /orders
+2026-12-30 10:13:47,410 - exec-1 - c.a.OrderService - Order validated
+2026-12-30 10:13:47,510 - exec-1 - c.a.OrderService - Payment charged
+2026-12-30 10:13:47,610 - exec-1 - c.a.OrderService - Response sent
+2026-12-30 10:13:49,357 - exec-2 - c.a.OrderService - Received POST /orders
+2026-12-30 10:13:49,457 - exec-2 - c.a.OrderService - Order validated
+2026-12-30 10:13:49,557 - exec-2 - c.a.OrderService - Payment charged
+2026-12-30 10:13:49,657 - exec-2 - c.a.OrderService - Response sent
+2026-12-30 10:13:49,357 - exec-3 - c.a.OrderService - Received POST /orders
+2026-12-30 10:13:49,457 - exec-3 - c.a.OrderService - Order validated

@@ -1,0 +1,299 @@
+{
+  "rows": [
+    {
+      "id": "S01",
+      "title": "Every call completes",
+      "expected": "3 completed, 0 stopped, 0 open",
+      "actual": "3 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s01"
+      ]
+    },
+    {
+      "id": "S02",
+      "title": "A call stops part way and runs out of time",
+      "expected": "1 completed, 1 stopped, 0 open",
+      "actual": "1 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s02",
+        "s02-failed-call"
+      ]
+    },
+    {
+      "id": "S03",
+      "title": "A thread is reused before the previous call finished",
+      "expected": "1 completed, 1 stopped, 0 open",
+      "actual": "1 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s03",
+        "s03-failed-call"
+      ]
+    },
+    {
+      "id": "S04",
+      "title": "A call reaches the end but misses a step",
+      "expected": "0 completed, 1 stopped, 0 open",
+      "actual": "0 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s04",
+        "s04-failed-call"
+      ]
+    },
+    {
+      "id": "S05",
+      "title": "Interleaved threads stay separate",
+      "expected": "2 completed, 1 stopped, 0 open",
+      "actual": "2 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s05",
+        "s05-failed-call"
+      ]
+    },
+    {
+      "id": "S06",
+      "title": "The end arrives after the time limit",
+      "expected": "0 completed, 1 stopped, 0 open",
+      "actual": "0 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s06",
+        "s06-failed-call"
+      ]
+    },
+    {
+      "id": "S07",
+      "title": "Work moves between threads, grouped by order id",
+      "expected": "1 completed, 1 stopped, 0 open",
+      "actual": "1 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s07",
+        "s07-failed-call"
+      ]
+    },
+    {
+      "id": "S08",
+      "title": "One flow spread over two log files",
+      "expected": "1 completed, 0 stopped, 0 open",
+      "actual": "1 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s08"
+      ]
+    },
+    {
+      "id": "S09",
+      "title": "A stack trace stays with the failed call",
+      "expected": "0 completed, 1 stopped, 0 open",
+      "actual": "0 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s09",
+        "s09-failed-call"
+      ]
+    },
+    {
+      "id": "S10",
+      "title": "Your own message and Critical severity on failure",
+      "expected": "0 completed, 1 stopped, 0 open",
+      "actual": "0 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s10",
+        "s10-failed-call"
+      ]
+    },
+    {
+      "id": "S11",
+      "title": "Count a message and the values inside it",
+      "expected": "5 matches",
+      "actual": "5 matches",
+      "ok": true,
+      "shots": [
+        "s11"
+      ]
+    },
+    {
+      "id": "S12",
+      "title": "Regular expression pattern",
+      "expected": "2 matches",
+      "actual": "2 matches",
+      "ok": true,
+      "shots": [
+        "s12"
+      ]
+    },
+    {
+      "id": "S13",
+      "title": "Spring Boot log layout",
+      "expected": "1 completed, 0 stopped, 0 open",
+      "actual": "1 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s13"
+      ]
+    },
+    {
+      "id": "S14",
+      "title": "Logback default layout",
+      "expected": "1 completed, 0 stopped, 0 open",
+      "actual": "1 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s14"
+      ]
+    },
+    {
+      "id": "S15",
+      "title": "Log format that does not fit the file",
+      "expected": "0 completed, 0 stopped, 0 open",
+      "actual": "0 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s15"
+      ]
+    },
+    {
+      "id": "S16",
+      "title": "Log file that does not exist yet",
+      "expected": "0 completed, 0 stopped, 0 open",
+      "actual": "0 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "s16"
+      ]
+    },
+    {
+      "id": "U01",
+      "title": "Try a watch on existing logs without saving",
+      "expected": "not saved",
+      "actual": "not saved",
+      "ok": true,
+      "shots": [
+        "ui-try-before-saving"
+      ]
+    },
+    {
+      "id": "R01",
+      "title": "New lines are picked up; a silent call times out",
+      "expected": "2 completed, 1 stopped, 0 open",
+      "actual": "2 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "r01-before",
+        "r01-in-progress",
+        "r01-timed-out"
+      ]
+    },
+    {
+      "id": "R02",
+      "title": "A call split by log rotation",
+      "expected": "1 completed, 0 stopped, 0 open",
+      "actual": "1 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "r02-rotation"
+      ]
+    },
+    {
+      "id": "R03",
+      "title": "An unfinished call survives an app restart",
+      "expected": "1 completed, 0 stopped, 0 open",
+      "actual": "1 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "r03-before-restart",
+        "r03-after-restart"
+      ]
+    },
+    {
+      "id": "R04",
+      "title": "\"Include logs already there\" turned off",
+      "expected": "0 completed, 0 stopped, 0 open",
+      "actual": "0 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": []
+    },
+    {
+      "id": "R05",
+      "title": "A paused watch reads nothing",
+      "expected": "0 completed, 0 stopped, 0 open",
+      "actual": "0 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "r05-paused"
+      ]
+    },
+    {
+      "id": "R06",
+      "title": "Resuming carries on from the same place",
+      "expected": "1 completed, 0 stopped, 0 open",
+      "actual": "1 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": []
+    },
+    {
+      "id": "R07",
+      "title": "Read again from start",
+      "expected": "2 completed, 0 stopped, 0 open",
+      "actual": "2 completed, 0 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "r07-read-again"
+      ]
+    },
+    {
+      "id": "K01",
+      "title": "Kafka: 3 partitions, two servers with the same thread name",
+      "expected": "3 completed, 1 stopped, 0 open",
+      "actual": "3 completed, 1 stopped, 0 open",
+      "ok": true,
+      "shots": [
+        "k01-kafka-source",
+        "k01-kafka-results"
+      ]
+    },
+    {
+      "id": "D01",
+      "title": "Scenarios S01-S12 stored in PostgreSQL",
+      "expected": "12 of 12 as expected",
+      "actual": "12 of 12 as expected",
+      "ok": true,
+      "shots": [
+        "d01-postgresql-overview"
+      ]
+    },
+    {
+      "id": "D01b",
+      "title": "A second app on the same PostgreSQL database",
+      "expected": "Can't open the database: Another watchmanLA is already using this database",
+      "actual": "Can't open the database: Another watchmanLA is already using this database",
+      "ok": true,
+      "shots": []
+    },
+    {
+      "id": "D02",
+      "title": "Scenarios S01-S12 stored in MySQL",
+      "expected": "12 of 12 as expected",
+      "actual": "12 of 12 as expected",
+      "ok": true,
+      "shots": [
+        "d02-mysql-overview"
+      ]
+    },
+    {
+      "id": "D02b",
+      "title": "A second app on the same MySQL database",
+      "expected": "Can't open the database: Another watchmanLA is already using this database",
+      "actual": "Can't open the database: Another watchmanLA is already using this database",
+      "ok": true,
+      "shots": []
+    }
+  ],
+  "problems": []
+}

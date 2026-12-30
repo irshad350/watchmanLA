@@ -1,0 +1,360 @@
+[
+  {
+    "id": "S01",
+    "title": "Every call completes",
+    "path": "logs/s01-all-complete.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 3,
+      "incomplete": 0
+    }
+  },
+  {
+    "id": "S02",
+    "title": "A call stops part way and runs out of time",
+    "path": "logs/s02-timeout.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 1,
+      "incomplete": 1,
+      "reasons": [
+        "TIMEOUT"
+      ],
+      "messages": [
+        "Stopped after 'Order validated', expected 'Payment charged'"
+      ]
+    }
+  },
+  {
+    "id": "S03",
+    "title": "A thread is reused before the previous call finished",
+    "path": "logs/s03-thread-reuse.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 1,
+      "incomplete": 1,
+      "reasons": [
+        "RESTARTED"
+      ]
+    }
+  },
+  {
+    "id": "S04",
+    "title": "A call reaches the end but misses a step",
+    "path": "logs/s04-skipped-step.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 0,
+      "incomplete": 1,
+      "reasons": [
+        "SKIPPED"
+      ],
+      "messages": [
+        "Finished without 'Payment charged'"
+      ]
+    }
+  },
+  {
+    "id": "S05",
+    "title": "Interleaved threads stay separate",
+    "path": "logs/s05-interleaved.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 2,
+      "incomplete": 1,
+      "reasons": [
+        "TIMEOUT"
+      ]
+    }
+  },
+  {
+    "id": "S06",
+    "title": "The end arrives after the time limit",
+    "path": "logs/s06-late-end.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 0,
+      "incomplete": 1,
+      "reasons": [
+        "TIMEOUT"
+      ]
+    }
+  },
+  {
+    "id": "S07",
+    "title": "Work moves between threads, grouped by order id",
+    "path": "logs/s07-async.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "orderId",
+      "start": "Received POST /orders order={orderId}",
+      "steps": [
+        "Order validated order={orderId}",
+        "Payment charged order={orderId}"
+      ],
+      "end": "Response sent order={orderId}",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 1,
+      "incomplete": 1,
+      "reasons": [
+        "TIMEOUT"
+      ]
+    }
+  },
+  {
+    "id": "S08",
+    "title": "One flow spread over two log files",
+    "path": "logs/s08-*.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "orderId",
+      "start": "Received POST /orders order={orderId}",
+      "steps": [
+        "Order validated order={orderId}",
+        "Payment charged order={orderId}"
+      ],
+      "end": "Response sent order={orderId}",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 1,
+      "incomplete": 0
+    }
+  },
+  {
+    "id": "S09",
+    "title": "A stack trace stays with the failed call",
+    "path": "logs/s09-stack-trace.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 0,
+      "incomplete": 1,
+      "unparsed": 0,
+      "lineContains": "StockService.java:88"
+    }
+  },
+  {
+    "id": "S10",
+    "title": "Your own message and Critical severity on failure",
+    "path": "logs/s10-custom-message.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders order={order}",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000,
+      "message": "Order {order} on {thread} died after '{lastStep}'",
+      "severity": "CRITICAL"
+    },
+    "expect": {
+      "completed": 0,
+      "incomplete": 1,
+      "messages": [
+        "Order 1001 on exec-7 died after 'Order validated'"
+      ]
+    }
+  },
+  {
+    "id": "S11",
+    "title": "Count a message and the values inside it",
+    "path": "logs/s11-message-count.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "MATCH",
+      "pattern": "Payment failed for customer={customer} code={code}"
+    },
+    "expect": {
+      "matches": 5,
+      "top": {
+        "customer": "acme",
+        "code": "402"
+      }
+    }
+  },
+  {
+    "id": "S12",
+    "title": "Regular expression pattern",
+    "path": "logs/s12-regex.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "MATCH",
+      "pattern": "regex: took (?<ms>\\d{4,})ms"
+    },
+    "expect": {
+      "matches": 2
+    }
+  },
+  {
+    "id": "S13",
+    "title": "Spring Boot log layout",
+    "path": "logs/s13-spring-boot.log",
+    "format": "{timestamp} {level} {pid} --- [{app}] [{thread}] {class} : {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 1,
+      "incomplete": 0
+    }
+  },
+  {
+    "id": "S14",
+    "title": "Logback default layout",
+    "path": "logs/s14-logback.log",
+    "format": "{timestamp} [{thread}] {level} {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 1,
+      "incomplete": 0
+    }
+  },
+  {
+    "id": "S15",
+    "title": "Log format that does not fit the file",
+    "path": "logs/s15-wrong-format.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 0,
+      "incomplete": 0,
+      "unparsed": 3,
+      "events": 0
+    }
+  },
+  {
+    "id": "S16",
+    "title": "Log file that does not exist yet",
+    "path": "logs/s16-not-there.log",
+    "format": "{timestamp} - {thread} - {class} - {message}",
+    "watch": {
+      "type": "SEQUENCE",
+      "groupBy": "thread",
+      "start": "Received POST /orders",
+      "steps": [
+        "Order validated",
+        "Payment charged"
+      ],
+      "end": "Response sent",
+      "withinMs": 10000
+    },
+    "expect": {
+      "completed": 0,
+      "incomplete": 0,
+      "events": 0
+    }
+  }
+]

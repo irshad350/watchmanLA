@@ -1,0 +1,4 @@
+2026-12-30 10:14:08,686 - exec-1 - c.a.OrderService - Received POST /orders
+2026-12-30 10:14:08,686 - exec-1 - c.a.OrderService - Order validated
+2026-12-30 10:14:11,207 - exec-1 - c.a.OrderService - Payment charged
+2026-12-30 10:14:11,207 - exec-1 - c.a.OrderService - Response sent

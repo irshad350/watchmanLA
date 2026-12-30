@@ -1,0 +1,5 @@
+2026-12-30 10:00:00,000 - exec-1 - c.a.OrderService - Payment failed for customer=acme code=402
+2026-12-30 10:01:00,000 - exec-1 - c.a.OrderService - Payment failed for customer=acme code=402
+2026-12-30 10:02:00,000 - exec-1 - c.a.OrderService - Payment failed for customer=globex code=500
+2026-12-30 10:03:00,000 - exec-1 - c.a.OrderService - Payment failed for customer=acme code=402
+2026-12-30 10:04:00,000 - exec-1 - c.a.OrderService - Payment failed for customer=initech code=500

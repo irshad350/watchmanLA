@@ -1,0 +1,87 @@
+[WARNING] w (exec-2): Stopped after 'Order validated', expected 'Payment charged'
+[WARNING] w (exec-1): Stopped after 'Order validated', expected 'Payment charged'
+[WARNING] w (exec-1): Finished without 'Payment charged'
+[WARNING] w (exec-3): Stopped after 'Payment charged', expected 'Response sent'
+[WARNING] w (exec-1): Stopped after 'Payment charged', expected 'Response sent'
+[WARNING] w (B2): Stopped after 'Order validated order={orderId}', expected 'Payment charged order={orderId}'
+[WARNING] w (exec-1): Stopped after 'Order validated', expected 'Payment charged'
+[CRITICAL] w (exec-7): Order 1001 on exec-7 died after 'Order validated'
+╷
+├─ JUnit Platform Suite ✔
+├─ JUnit Jupiter ✔
+│  ├─ ApiTest ✔
+│  │  ├─ createsEditsPausesReplaysAndDeletes() ✔
+│  │  ├─ savesSettingsAndDeletesOldResults() ✔
+│  │  ├─ testsAWatchWithoutSavingAndPreviewsAFormat() ✔
+│  │  └─ explainsMistakes() ✔
+│  ├─ ParseTest ✔
+│  │  ├─ rejectsUnusableFormats() ✔
+│  │  ├─ readsTimestamp(String) ✔
+│  │  │  ├─ [1] "2026-12-30 10:00:00" ✔
+│  │  │  ├─ [2] "2026-12-30 10:00:00.123" ✔
+│  │  │  ├─ [3] "2026-12-30T10:00:00Z" ✔
+│  │  │  ├─ [4] "2026-12-30T10:00:00.123456+0530" ✔
+│  │  │  ├─ [5] "2026/12/30 10:00:00" ✔
+│  │  │  ├─ [6] "30-Dec-2026 10:00:00.123" ✔
+│  │  │  ├─ [7] "30/Dec/2026:10:00:00 +0530" ✔
+│  │  │  ├─ [8] "10:00:00.123" ✔
+│  │  │  ├─ [9] "1798624800123" ✔
+│  │  │  └─ [10] "1798624800" ✔
+│  │  ├─ plainPatternsAreLiteralAndCapture() ✔
+│  │  ├─ readsThreadNamesContainingDashes() ✔
+│  │  └─ readsSpringBootPadding() ✔
+│  ├─ ScenarioTest ✔
+│  │  └─ scenario(String, JsonNode) ✔
+│  │     ├─ "S01 Every call completes" ✔
+│  │     ├─ "S02 A call stops part way and runs out of time" ✔
+│  │     ├─ "S03 A thread is reused before the previous call finished" ✔
+│  │     ├─ "S04 A call reaches the end but misses a step" ✔
+│  │     ├─ "S05 Interleaved threads stay separate" ✔
+│  │     ├─ "S06 The end arrives after the time limit" ✔
+│  │     ├─ "S07 Work moves between threads, grouped by order id" ✔
+│  │     ├─ "S08 One flow spread over two log files" ✔
+│  │     ├─ "S09 A stack trace stays with the failed call" ✔
+│  │     ├─ "S10 Your own message and Critical severity on failure" ✔
+│  │     ├─ "S11 Count a message and the values inside it" ✔
+│  │     ├─ "S12 Regular expression pattern" ✔
+│  │     ├─ "S13 Spring Boot log layout" ✔
+│  │     ├─ "S14 Logback default layout" ✔
+│  │     ├─ "S15 Log format that does not fit the file" ✔
+│  │     └─ "S16 Log file that does not exist yet" ✔
+│  ├─ DatabaseTest ✔
+│  │  ├─ upgradesAVersion1SqliteFileKeepingItsContents() ✔
+│  │  └─ rejectsDuplicateNamesAndUnknownUrls() ✔
+│  ├─ KafkaTest ✔
+│  │  ├─ canStartWithNewRecordsOnlyAndKeepsStackTraces() ✔
+│  │  ├─ reportsAnUnreachableServerQuickly() ✔
+│  │  ├─ resumesAfterRestartWithoutRepeatsAndReplays() ✔
+│  │  ├─ reportsAMissingTopic() ✔
+│  │  └─ followsFlowsSpreadAcrossPartitionsInTimeOrder() ✔
+│  └─ WatcherTest ✔
+│     ├─ reportsSkippedStep() ✔
+│     ├─ separatesInterleavedThreadsAndReportsReuse() ✔
+│     ├─ readsLargeFilesAcrossChunksAndTestMatchesLive() ✔
+│     ├─ groupsByBusinessIdAcrossThreadsAndFiles() ✔
+│     ├─ apiValidatesAndRejectsOtherSites() ✔
+│     ├─ canStartWithNewLinesOnlyThenReplay() ✔
+│     ├─ followsFlowAcrossRotation() ✔
+│     ├─ keepsStackTraceWithItsEntryAndWaitsForPartialLines() ✔
+│     ├─ openFlowsSurviveRestartWithoutRepeats() ✔
+│     ├─ timesOutByLogClockAndIgnoresLateEnd() ✔
+│     └─ silenceTimesOutOnlyAfterWaiting() ✔
+└─ JUnit Vintage ✔
+
+Test run finished after 15271 ms
+[        11 containers found      ]
+[         0 containers skipped    ]
+[        11 containers started    ]
+[         0 containers aborted    ]
+[        11 containers successful ]
+[         0 containers failed     ]
+[        52 tests found           ]
+[         0 tests skipped         ]
+[        52 tests started         ]
+[         0 tests aborted         ]
+[        52 tests successful      ]
+[         0 tests failed          ]
+

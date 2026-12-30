@@ -1,0 +1,3 @@
+2026-12-30 10:00:01,000 - w-1 - c.a.OrderService - Order validated order=C3
+2026-12-30 10:00:02,000 - w-1 - c.a.OrderService - Payment charged order=C3
+2026-12-30 10:00:03,000 - w-1 - c.a.OrderService - Response sent order=C3

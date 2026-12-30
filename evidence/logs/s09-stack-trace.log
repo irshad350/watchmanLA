@@ -1,0 +1,6 @@
+2026-12-30 10:00:00,000 - exec-1 - c.a.OrderService - Received POST /orders order=901
+2026-12-30 10:00:01,100 - exec-1 - c.a.OrderService - Order validated order=901
+2026-12-30 10:00:02,000 - exec-1 - c.a.OrderService - Unhandled error order=901
+java.lang.NullPointerException: warehouse is null
+	at com.acme.StockService.reserve(StockService.java:88)
+2026-12-30 11:00:00,000 - scheduler-1 - c.a.Health - heartbeat

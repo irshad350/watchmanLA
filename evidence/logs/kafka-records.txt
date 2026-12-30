@@ -1,0 +1,14 @@
+instance:server-a	key-0	2026-12-30 10:00:00,000 - exec-1 - c.a.OrderService - Received POST /orders
+instance:server-b	key-0	2026-12-30 10:00:00,000 - exec-1 - c.a.OrderService - Received POST /orders
+instance:server-a	key-1	2026-12-30 10:00:01,000 - exec-1 - c.a.OrderService - Order validated
+instance:server-b	key-1	2026-12-30 10:00:01,000 - exec-1 - c.a.OrderService - Order validated
+instance:server-a	key-2	2026-12-30 10:00:02,000 - exec-1 - c.a.OrderService - Payment charged
+instance:server-b	key-2	2026-12-30 10:00:02,000 - exec-1 - c.a.OrderService - Payment charged
+instance:server-a	key-3	2026-12-30 10:00:03,000 - exec-1 - c.a.OrderService - Response sent
+instance:server-b	key-3	2026-12-30 10:00:03,000 - exec-1 - c.a.OrderService - Response sent
+instance:server-a	key-0	2026-12-30 10:01:00,000 - exec-1 - c.a.OrderService - Received POST /orders
+instance:server-b	key-0	2026-12-30 10:01:00,000 - exec-1 - c.a.OrderService - Received POST /orders
+instance:server-a	key-1	2026-12-30 10:01:01,000 - exec-1 - c.a.OrderService - Order validated
+instance:server-b	key-1	2026-12-30 10:01:01,000 - exec-1 - c.a.OrderService - Order validated
+instance:server-a	key-2	2026-12-30 10:01:02,000 - exec-1 - c.a.OrderService - Payment charged
+instance:server-a	key-3	2026-12-30 10:01:03,000 - exec-1 - c.a.OrderService - Response sent

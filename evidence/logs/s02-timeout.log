@@ -1,0 +1,7 @@
+2026-12-30 10:00:00,000 - exec-1 - c.a.OrderService - Received POST /orders order=201
+2026-12-30 10:00:01,100 - exec-1 - c.a.OrderService - Order validated order=201
+2026-12-30 10:00:02,200 - exec-1 - c.a.OrderService - Payment charged order=201
+2026-12-30 10:00:03,300 - exec-1 - c.a.OrderService - Response sent order=201
+2026-12-30 10:01:00,000 - exec-2 - c.a.OrderService - Received POST /orders order=202
+2026-12-30 10:01:01,100 - exec-2 - c.a.OrderService - Order validated order=202
+2026-12-30 11:00:00,000 - scheduler-1 - c.a.Health - heartbeat
